@@ -1,7 +1,7 @@
 import { storage } from '@/lib/storage';
 
 export const API_BASE_URL =
-  import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000';
+  import.meta.env.VITE_API_BASE_URL || import.meta.env.VITE_API_URL || '';
 
 export class ApiError extends Error {
   status: number;

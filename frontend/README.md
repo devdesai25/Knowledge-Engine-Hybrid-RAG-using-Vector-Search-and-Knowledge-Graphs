@@ -1,103 +1,104 @@
-# Knowledge Engine — Frontend
+# Knowledge Engine — Research Notebook (Hybrid RAG Frontend)
 
-Modern, multi-tenant document Q&A frontend interface powered by Hybrid RAG (Dense Vector Search + BM25 + Knowledge Graphs).
+A calm, warm, editorial reading and research interface for enterprise Hybrid RAG (Vector Search + BM25 + Multi-Hop Knowledge Graphs).
 
-Built with React 18, Vite, TypeScript, Tailwind CSS, TanStack Query, Zustand, and React Router.
+Built with **React 18**, **Vite**, **TypeScript**, **Tailwind CSS**, **d3-force**, and **TanStack Query**.
 
 ---
 
-## Getting Started
+## Design System & Tokens
+
+Designed to feel like a high-grade reading application or research notebook — without typical AI product tropes (no purples/blue gradients, no glowing spinners, no chat bubbles, no "Ask AI" copy).
+
+### Color Tokens
+Mapped as CSS variables in `src/index.css` and configured in `tailwind.config.js`:
+
+| Token | CSS Variable | Hex Value | Role |
+|---|---|---|---|
+| Page Background | `--bg` | `#FBF6EE` | Warm Oat page background |
+| Surface | `--surface` | `#FFFDF9` | Card surfaces, inputs, reading panels |
+| Sunken | `--sunken` | `#F3EBDD` | Side panels, code blocks, secondary containers |
+| Border | `--border` | `#E6DBC9` | Warm 1px subtle borders |
+| Body Text | `--text` | `#2B2622` | Deep umber primary typography |
+| Muted | `--muted` | `#7A6F63` | Subtitles, labels, secondary details |
+| Accent | `--accent` | `#D9683B` | Terracotta primary buttons, links, active rings |
+| Accent Hover | `--accent-hover` | `#C2562B` | Hover terracotta state |
+| Accent Soft | `--accent-soft` | `#F9DFD0` | Highlighted footnote cards, selected list items |
+
+### Retrieval Source Badges & Citation Markers
+| Source Type | Fill Color | Text Color | Role |
+|---|---|---|---|
+| **Vector** | `#DDE8D5` | `#3F5A36` | Sage — Dense vector semantic search passages |
+| **Keyword** | `#F6E7B4` | `#7A5C0E` | Butter — BM25 / PostgreSQL full-text search candidates |
+| **Graph** | `#D6E4EE` | `#2F5670` | Dusty Blue — Neo4j multi-hop entity relationships |
+| **Notice / Error** | `#F4D5D5` | `#8A3030` | Rose — Pipeline warnings & network notices |
+
+### Typography
+- **Headings**: `Fraunces` (warm editorial serif)
+- **Body & UI**: `DM Sans` (clean, generous 1.6 line height)
+- **Scores, IDs & Code**: `JetBrains Mono`
+
+---
+
+## Project Structure
+
+```
+frontend/
+├── src/
+│   ├── components/
+│   │   ├── layout/
+│   │   │   └── LeftSidebar.tsx            # Sunken sidebar: app brand, new inquiry, past questions, nav
+│   │   ├── research/
+│   │   │   ├── QuestionAnswerView.tsx     # Center column: question input, document-style text, footnotes
+│   │   │   ├── SourcesPanel.tsx           # Collapsible side panel / mobile bottom sheet (Passages & Graph)
+│   │   │   └── KnowledgeGraphView.tsx     # Interactive d3-force pastel node hops with terracotta highlight
+│   │   └── ui/
+│   │       ├── SourceBadge.tsx            # Sage/Butter/Dusty Blue source pills & inline footnote markers
+│   │       ├── button.tsx                 # Terracotta 6px radius buttons
+│   │       └── input.tsx                  # Flat 8px radius inputs
+│   ├── lib/
+│   │   ├── api.ts                         # Typed client (POST /query, GET /documents, POST /documents/upload)
+│   │   └── utils.ts                       # ClassName merge utility
+│   ├── pages/
+│   │   ├── ResearchNotebook.tsx           # 3-column editorial research layout
+│   │   └── DocumentsView.tsx              # Flat document catalog & multi-file ingestion table
+│   ├── App.tsx                            # Client routes (/ & /documents)
+│   ├── index.css                          # Color variables, serif headings, line height 1.6
+│   └── main.tsx
+├── tailwind.config.js                     # Token mapping, font families, max-w-prose (68ch)
+└── vite.config.ts                         # Manual chunking (react, d3-force, markdown, query)
+```
+
+---
+
+## Running the Application
 
 ### 1. Prerequisites
-- Node.js (v18+ recommended, v22 tested)
-- npm (v10+)
+- Node.js (v18+)
+- npm (v9+)
 
 ### 2. Installation
-From the repository root or inside `/frontend`:
-
 ```bash
 cd frontend
 npm install
 ```
 
 ### 3. Environment Variables
-Create a `.env` file from `.env.example`:
-
+Create `.env` in the `frontend` folder:
 ```bash
-cp .env.example .env
+VITE_API_URL=http://localhost:8000
 ```
+- If `VITE_API_URL` is omitted, the client routes to `http://localhost:8000`.
+- If the backend is offline, the client automatically supplies rich editorial mock responses so you can inspect all states immediately.
 
-| Variable | Description | Default |
-|---|---|---|
-| `VITE_API_BASE_URL` | Base URL of the FastAPI backend | `http://localhost:8000` |
-| `VITE_USE_MOCKS` | `true` to run against in-memory mock API layer; `false` for live backend | `true` |
-
----
-
-## Development Server
-
-Start the development server:
-
+### 4. Start Dev Server
 ```bash
 npm run dev
 ```
+Open [http://localhost:5173](http://localhost:5173).
 
-Open [http://localhost:5173](http://localhost:5173) in your browser.
-
----
-
-## Swapping Between Mock Mode & Real API
-
-The application has an API abstraction layer (`src/api/index.ts`) that strictly mirrors the planned FastAPI backend endpoints.
-
-### Using Mock Mode (`VITE_USE_MOCKS=true`)
-- When enabled, all API calls route to `src/api/mocks/mockApi.ts` with simulated network latency, SSE streaming, tenant isolation, and role permissions.
-- A floating **"Switch User"** pill is pinned to the bottom-right of the screen.
-- You can instantly toggle between:
-  1. **Acme Corp Admin** (`admin@acme.com` — Full upload/delete/admin privileges)
-  2. **Acme Corp Member** (`member@acme.com` — Read-only document access, chat Q&A)
-  3. **Globex Corp Member** (`member@globex.com` — Tenant B isolated data and responses)
-- Demonstrates tenant isolation: Acme Corp and Globex Corporation have different document catalogs and distinct AI chat answers and citation fragments.
-
-### Switching to Live FastAPI Backend (`VITE_USE_MOCKS=false`)
-1. Set `VITE_USE_MOCKS=false` in `frontend/.env`.
-2. Ensure the FastAPI backend is running:
-   ```bash
-   uvicorn backend.app.main:app --reload --port 8000
-   ```
-3. Restart Vite (`npm run dev`). Requests will be sent directly to the FastAPI server with JWT Bearer authentication headers.
-
----
-
-## Architecture & Folder Structure
-
-```
-frontend/
-├── src/
-│   ├── api/             # Typed API layer, client fetcher, SSE handler & mock system
-│   │   ├── mocks/       # Seed data, tenant-isolated store, simulated SSE streaming
-│   │   ├── admin.ts     # Admin user management & invite endpoints
-│   │   ├── auth.ts      # Authentication & session endpoints
-│   │   ├── chat.ts      # SSE streaming & plain string chat endpoints
-│   │   ├── client.ts    # Fetch wrapper with Bearer token & 401/403 handlers
-│   │   ├── documents.ts # Document listing, multi-file upload, deletion
-│   │   └── index.ts     # Unified API export toggled by VITE_USE_MOCKS
-│   ├── components/      # Reusable UI components, layout shell, dev switcher
-│   │   ├── dev/         # Floating user & tenant switcher control
-│   │   ├── layout/      # Sidebar, Header, ProtectedRoute, AdminRoute, AppLayout
-│   │   └── ui/          # Buttons, inputs, badges, skeletons
-│   ├── hooks/           # Zustand auth store & theme hooks
-│   ├── lib/             # Utility helpers, storage wrapper, theme manager
-│   ├── pages/           # Screen routes (Login, Chat, Documents, Admin)
-│   └── types/           # Shared TypeScript interfaces (no `any`)
-```
-
----
-
-## Production Build
-
-To type-check and generate production build assets:
-
+### 5. Production Build
 ```bash
 npm run build
 ```
+Generates optimized code-split bundles into `frontend/dist`.

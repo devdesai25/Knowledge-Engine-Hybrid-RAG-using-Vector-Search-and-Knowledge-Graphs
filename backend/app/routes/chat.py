@@ -12,6 +12,6 @@ from backend.app.database.supabase import get_db
 router = APIRouter()
 
 @router.post("/api/chat")
+@router.post("/api/query")
 async def retreival(request: Request, query: ChatRequest, user_id: UUID = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
-
-    return await retrive(request ,query, user_id, db)
+    return await retrive(request, query, user_id, db)

@@ -24,6 +24,12 @@ export const api = {
       }
       return authApi.login(credentials);
     },
+    signup: async (data: { email: string; password: string; tenant_name?: string }): Promise<LoginResponse> => {
+      if (isMockMode) {
+        return mockApi.login({ email: data.email, password: data.password });
+      }
+      return authApi.signup(data);
+    },
     getMe: async (): Promise<User> => {
       if (isMockMode) {
         return mockApi.getMe();

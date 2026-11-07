@@ -12,7 +12,7 @@ export const chatApi = {
     signal?: AbortSignal
   ): Promise<() => void> => {
     const token = storage.getToken();
-    const url = `${API_BASE_URL}/chat`;
+    const url = `${API_BASE_URL}/api/chat`;
 
     try {
       const response = await fetch(url, {
@@ -130,7 +130,7 @@ export const chatApi = {
 
   chatPlain: async (query: string): Promise<string> => {
     const token = storage.getToken();
-    const response = await fetch(`${API_BASE_URL}/chat`, {
+    const response = await fetch(`${API_BASE_URL}/api/chat`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',

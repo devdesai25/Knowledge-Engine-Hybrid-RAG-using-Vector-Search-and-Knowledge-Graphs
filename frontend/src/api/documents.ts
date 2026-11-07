@@ -3,7 +3,7 @@ import { DocumentItem, UploadResponse } from '@/types';
 
 export const documentsApi = {
   getDocuments: async (): Promise<DocumentItem[]> => {
-    return apiClient<DocumentItem[]>('/documents', {
+    return apiClient<DocumentItem[]>('/api/documents', {
       method: 'GET',
     });
   },
@@ -14,14 +14,14 @@ export const documentsApi = {
       formData.append('files', file);
     });
 
-    return apiClient<UploadResponse>('/upload', {
+    return apiClient<UploadResponse>('/api/upload', {
       method: 'POST',
       body: formData,
     });
   },
 
   deleteDocument: async (id: string): Promise<{ success: boolean; id: string }> => {
-    await apiClient<void>(`/documents/${id}`, {
+    await apiClient<void>(`/api/documents/${id}`, {
       method: 'DELETE',
     });
     return { success: true, id };
