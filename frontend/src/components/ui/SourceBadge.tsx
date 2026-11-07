@@ -8,24 +8,27 @@ interface SourceBadgeProps {
   size?: 'sm' | 'default';
 }
 
+const BADGE_STYLES: Record<SourceType | 'error', string> = {
+  vector: 'bg-[#DDE8D5] text-[#3F5A36] border-[#CADBBE]',
+  keyword: 'bg-[#F6E7B4] text-[#7A5C0E] border-[#E8D498]',
+  graph: 'bg-[#D6E4EE] text-[#2F5670] border-[#C0D4E4]',
+  error: 'bg-[#F4D5D5] text-[#8A3030] border-[#E5BCBC]',
+};
+
+const BADGE_LABELS: Record<SourceType | 'error', string> = {
+  vector: 'Vector',
+  keyword: 'Keyword',
+  graph: 'Graph',
+  error: 'Notice',
+};
+
 export const SourceBadge: React.FC<SourceBadgeProps> = ({
   type,
   className,
   size = 'default',
 }) => {
-  const styles = {
-    vector: 'bg-[#DDE8D5] text-[#3F5A36] border-[#CADBBE]',
-    keyword: 'bg-[#F6E7B4] text-[#7A5C0E] border-[#E8D498]',
-    graph: 'bg-[#D6E4EE] text-[#2F5670] border-[#C0D4E4]',
-    error: 'bg-[#F4D5D5] text-[#8A3030] border-[#E5BCBC]',
-  }[type] || 'bg-sunken text-muted border-border';
-
-  const labels = {
-    vector: 'Vector',
-    keyword: 'Keyword',
-    graph: 'Graph',
-    error: 'Notice',
-  }[type] || type;
+  const styles = BADGE_STYLES[type] || 'bg-sunken text-muted border-border';
+  const labels = BADGE_LABELS[type] || type;
 
   return (
     <span
@@ -48,17 +51,19 @@ interface FootnoteMarkerProps {
   onClick?: () => void;
 }
 
+const FOOTNOTE_STYLES: Record<SourceType, string> = {
+  vector: 'bg-[#DDE8D5] text-[#3F5A36] hover:bg-[#D0DFCE]',
+  keyword: 'bg-[#F6E7B4] text-[#7A5C0E] hover:bg-[#EFDC9F]',
+  graph: 'bg-[#D6E4EE] text-[#2F5670] hover:bg-[#C6DBE8]',
+};
+
 export const FootnoteMarker: React.FC<FootnoteMarkerProps> = ({
   index,
   type = 'vector',
   isActive = false,
   onClick,
 }) => {
-  const colorStyles = {
-    vector: 'bg-[#DDE8D5] text-[#3F5A36] hover:bg-[#D0DFCE]',
-    keyword: 'bg-[#F6E7B4] text-[#7A5C0E] hover:bg-[#EFDC9F]',
-    graph: 'bg-[#D6E4EE] text-[#2F5670] hover:bg-[#C6DBE8]',
-  }[type];
+  const colorStyles = FOOTNOTE_STYLES[type] || FOOTNOTE_STYLES.vector;
 
   return (
     <button
