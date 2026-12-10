@@ -1,3 +1,4 @@
+import { storage } from '@/lib/storage';
 import React from 'react';
 import { NavLink } from 'react-router-dom';
 import { cn } from '@/lib/utils';
@@ -40,7 +41,7 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
       {/* Mobile backdrop */}
       {isOpen && (
         <div
-          className="fixed inset-0 z-40 bg-black/40 backdrop-blur-xs md:hidden"
+          className="fixed inset-0 z-40 bg-black/40 backdrop-blur-xs lg:hidden"
           onClick={onClose}
           aria-hidden="true"
         />
@@ -48,8 +49,8 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
 
       <aside
         className={cn(
-          'fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r border-border bg-sunken transition-transform duration-200 ease-in-out md:static md:translate-x-0',
-          isOpen ? 'translate-x-0 shadow-lg md:shadow-none' : '-translate-x-full'
+          'fixed inset-y-0 left-0 z-50 flex w-64 max-w-[85vw] flex-col border-r border-border bg-sunken transition-transform duration-200 ease-in-out lg:static lg:translate-x-0',
+          isOpen ? 'translate-x-0 shadow-lg lg:shadow-none' : '-translate-x-full'
         )}
       >
         {/* Header: App Name & Mobile Close */}
@@ -70,7 +71,7 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
 
           <button
             onClick={onClose}
-            className="rounded p-1 text-muted hover:text-text md:hidden"
+            className="rounded p-2 text-muted hover:text-text lg:hidden"
             aria-label="Close sidebar"
           >
             <X className="h-4 w-4" />
@@ -162,6 +163,10 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
             <Files className="h-4 w-4 text-accent" />
             <span>Documents</span>
           </NavLink>
+          <button className="px-3 py-2 text-xs" onClick={() => {
+            storage.clearAuth();
+            window.location.replace('/login');
+          }}>Sign out</button>
         </div>
       </aside>
     </>

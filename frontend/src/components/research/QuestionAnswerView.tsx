@@ -17,6 +17,7 @@ interface QuestionAnswerViewProps {
   error: string | null;
   activeSourceId: string | null;
   onSelectSource: (sourceId: string | null) => void;
+  onCancel: () => void;
   onSubmitQuestion: (question: string) => void;
   onOpenSourcesPanel?: () => void;
 }
@@ -34,6 +35,7 @@ export const QuestionAnswerView: React.FC<QuestionAnswerViewProps> = ({
   error,
   activeSourceId,
   onSelectSource,
+  onCancel,
   onSubmitQuestion,
   onOpenSourcesPanel,
 }) => {
@@ -123,6 +125,7 @@ export const QuestionAnswerView: React.FC<QuestionAnswerViewProps> = ({
           <span className="text-[11px] font-mono hidden sm:inline">
             Press <kbd className="rounded bg-sunken px-1 py-0.5 border border-border text-[10px]">Enter</kbd> to submit, <kbd className="rounded bg-sunken px-1 py-0.5 border border-border text-[10px]">Shift+Enter</kbd> for newline
           </span>
+          {isLoading && <button type="button" onClick={onCancel} className="px-2 py-2">Cancel query</button>}
           <button
             type="button"
             disabled={!inputValue.trim() || isLoading}
@@ -205,7 +208,7 @@ export const QuestionAnswerView: React.FC<QuestionAnswerViewProps> = ({
             </header>
 
             {/* Answer Content rendered in clean editorial reading column */}
-            <div className="editorial-prose text-sm sm:text-base">
+            <div className="editorial-prose [overflow-wrap:anywhere] text-sm sm:text-base">
               <ReactMarkdown
                 remarkPlugins={[remarkGfm]}
                 components={{
@@ -240,16 +243,16 @@ export const QuestionAnswerView: React.FC<QuestionAnswerViewProps> = ({
                   code: ({ children }) => <code>{children}</code>,
                 }}
               >
-                {response.answer}
+                {response.answer.trim() || 'The API returned an empty answer.'}
               </ReactMarkdown>
             </div>
 
             {/* No sources found state */}
             {response.sources.length === 0 && (
               <div className="mt-6 rounded-card border border-border bg-sunken/40 p-4 text-xs text-muted">
-                <p className="font-serif text-text text-sm font-medium">No Direct Sources Identified</p>
+                <p className="font-serif text-text text-sm font-medium">Source details unavailable</p>
                 <p className="mt-1 leading-relaxed">
-                  The retrieval pipeline completed with zero verified passages matching the question threshold.
+                  The query API returns answer text without source excerpts or scores.
                 </p>
               </div>
             )}
@@ -264,7 +267,7 @@ export const QuestionAnswerView: React.FC<QuestionAnswerViewProps> = ({
                 Research Notebook
               </h2>
               <p className="mt-1.5 text-xs sm:text-sm text-muted max-w-prose leading-relaxed">
-                Enter an inquiry above to explore the knowledge base. Answers are composed from multi-hop knowledge graph relationships, dense semantic vectors, and lexical keyword search with inline citations.
+                Enter an inquiry above to explore the knowledge base. Answers are composed from multi-hop knowledge graph relationships, dense semantic vectors, and lexical keyword search.
               </p>
             </div>
 

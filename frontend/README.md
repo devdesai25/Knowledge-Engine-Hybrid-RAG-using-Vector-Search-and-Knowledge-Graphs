@@ -73,32 +73,30 @@ frontend/
 
 ## Running the Application
 
-### 1. Prerequisites
-- Node.js (v18+)
-- npm (v9+)
+Run commands from the repository root in PowerShell. Install the backend dependencies in a virtual environment. Configure the backend-only root `.env` with the fields in `backend/app/settings.py`. For the Compose stack, set `supabase_uri=postgresql://postgres:postgrespassword@127.0.0.1:5432/rag_kg_test`, `QDRANT_URL=http://127.0.0.1:6333`, and `neo4j_db_uri=bolt://127.0.0.1:7687`. Set `QDRANT_API_KEY=` for the local unauthenticated service. Use the plain `postgresql://` URL so Alembic can use its synchronous driver. Use a dedicated JWT signing secret and configured model-provider credentials.
 
-### 2. Installation
-```bash
+```powershell
+python -m venv venv
+.\venv\Scripts\python -m pip install -r requirements.txt
+.\venv\Scripts\python -m pip install alembic asyncpg psycopg2-binary "sqlalchemy[asyncio]" python-jose "passlib[argon2]" email-validator openai neo4j
+docker compose -f docker-compose.test.yml up -d
+.\venv\Scripts\python -m alembic upgrade head
+```
+
+The test Compose stack exposes PostgreSQL on 5432 (database `rag_kg_test`), Qdrant on 6333, and Neo4j Bolt on 7687. Compose credentials are in the YAML file. Create the Qdrant collection `rag-kg` with a 384-dimensional cosine vector for all-MiniLM-L6-v2 before ingestion. For a fresh instance, create the collection once, then initialize its payload indexes and start FastAPI.
+
+```powershell
+Invoke-RestMethod -Method Put -Uri http://127.0.0.1:6333/collections/rag-kg -ContentType application/json -Body '{"vectors":{"size":384,"distance":"Cosine"}}'
+.\venv\Scripts\python -m backend.app.database.qdrant_index
+.\venv\Scripts\python -m uvicorn backend.app.main:app --port 8000
+```
+
+In a second terminal:
+
+```powershell
 cd frontend
-npm install
-```
-
-### 3. Environment Variables
-Create `.env` in the `frontend` folder:
-```bash
-VITE_API_URL=http://localhost:8000
-```
-- If `VITE_API_URL` is omitted, the client routes to `http://localhost:8000`.
-- If the backend is offline, the client automatically supplies rich editorial mock responses so you can inspect all states immediately.
-
-### 4. Start Dev Server
-```bash
+npm ci
 npm run dev
 ```
-Open [http://localhost:5173](http://localhost:5173).
 
-### 5. Production Build
-```bash
-npm run build
-```
-Generates optimized code-split bundles into `frontend/dist`.
+Open http://localhost:5173 and sign in with a development account. Create accounts through `POST /api/signup` in http://localhost:8000/docs. The frontend needs only `VITE_API_BASE_URL`, which defaults to http://localhost:8000. Set it in `frontend/.env.local` to override. Run `npm run build` from `frontend` for the production bundle.

@@ -169,9 +169,9 @@ export const KnowledgeGraphView: React.FC<KnowledgeGraphViewProps> = ({
     return (
       <div className="flex flex-col items-center justify-center p-8 text-center text-muted text-xs min-h-[260px] bg-sunken/40 rounded-card border border-border">
         <Network className="h-6 w-6 mb-2 opacity-40 text-muted" />
-        <p className="font-serif text-sm text-text">No Knowledge Graph Traversals</p>
+        <p className="font-serif text-sm text-text">Graph unavailable</p>
         <p className="mt-1 text-[11px] text-muted max-w-xs">
-          This answer was synthesized purely through vector and keyword passages without entity hop expansions.
+          The query API does not include graph nodes or relationships.
         </p>
       </div>
     );

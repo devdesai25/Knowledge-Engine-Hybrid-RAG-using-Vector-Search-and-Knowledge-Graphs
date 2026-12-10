@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { NavLink } from 'react-router-dom';
-import { api, DocumentItem } from '@/lib/api';
+import { api, DocumentItem, UploadResult } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import {
   UploadCloud,
@@ -9,11 +9,9 @@ import {
   RotateCcw,
   Layers,
   CheckCircle2,
-  Clock,
-  AlertTriangle,
   FolderOpen,
 } from 'lucide-react';
-import { toast } from 'sonner';
+
 
 export const DocumentsView: React.FC = () => {
   const [documents, setDocuments] = useState<DocumentItem[]>([]);
@@ -22,15 +20,22 @@ export const DocumentsView: React.FC = () => {
   const [isDragOver, setIsDragOver] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  const [result, setResult] = useState<UploadResult | null>(null);
+  const [uploadError, setUploadError] = useState('');
+  const [catalogError, setCatalogError] = useState('');
+  const generation = useRef(0);
+
   const fetchDocs = async () => {
+    const request = ++generation.current;
     setIsLoading(true);
+    setCatalogError('');
     try {
       const data = await api.getDocuments();
-      setDocuments(data);
-    } catch {
-      toast.error('Failed to load documents catalog.');
+      if (request === generation.current) setDocuments(data);
+    } catch (err) {
+      if (request === generation.current) setCatalogError(err instanceof Error ? err.message : 'Catalog unavailable.');
     } finally {
-      setIsLoading(false);
+      if (request === generation.current) setIsLoading(false);
     }
   };
 
@@ -42,18 +47,18 @@ export const DocumentsView: React.FC = () => {
     const files = Array.from(fileList);
     if (files.length === 0) return;
 
+    if (isUploading) return;
     setIsUploading(true);
+    setResult(null);
+    setUploadError('');
     try {
-      const result = await api.uploadDocuments(files);
-      if (result.documents) {
-        setDocuments((prev) => [...result.documents, ...prev]);
-      } else {
-        await fetchDocs();
-      }
-      toast.success(`Successfully uploaded ${result.uploaded || files.length} document${files.length === 1 ? '' : 's'}.`);
-    } catch {
-      toast.error('Failed to complete document ingestion.');
+      const batch = await api.uploadDocuments(files);
+      setResult(batch);
+      if (batch.uploaded > 0) await fetchDocs();
+    } catch (err) {
+      setUploadError(err instanceof Error ? err.message : 'Document ingestion failed.');
     } finally {
+      if (fileInputRef.current) fileInputRef.current.value = '';
       setIsUploading(false);
     }
   };
@@ -63,31 +68,6 @@ export const DocumentsView: React.FC = () => {
     setIsDragOver(false);
     if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
       handleFileUpload(e.dataTransfer.files);
-    }
-  };
-
-  const getStatusBadge = (status: DocumentItem['status']) => {
-    switch (status) {
-      case 'ready':
-        return (
-          <span className="inline-flex items-center gap-1 font-mono text-[11px] font-medium px-2 py-0.5 rounded-btn bg-[#DDE8D5] text-[#3F5A36] border border-[#CADBBE]">
-            <CheckCircle2 className="h-3 w-3" /> Indexed
-          </span>
-        );
-      case 'processing':
-        return (
-          <span className="inline-flex items-center gap-1 font-mono text-[11px] font-medium px-2 py-0.5 rounded-btn bg-[#F6E7B4] text-[#7A5C0E] border border-[#E8D498]">
-            <Clock className="h-3 w-3 animate-pulse" /> Chunking
-          </span>
-        );
-      case 'failed':
-        return (
-          <span className="inline-flex items-center gap-1 font-mono text-[11px] font-medium px-2 py-0.5 rounded-btn bg-[#F4D5D5] text-[#8A3030] border border-[#E5BCBC]">
-            <AlertTriangle className="h-3 w-3" /> Failed
-          </span>
-        );
-      default:
-        return null;
     }
   };
 
@@ -160,7 +140,7 @@ export const DocumentsView: React.FC = () => {
           Drag &amp; drop PDF, DOCX, XLSX, Markdown, or text files, or browse from your computer.
         </p>
 
-        <div className="mt-3 flex items-center gap-1.5 font-mono text-[10px] text-muted">
+        <div className="mt-3 flex flex-wrap justify-center items-center gap-1.5 font-mono text-[10px] text-muted">
           <span>Supported formats:</span>
           <span className="bg-sunken px-1.5 py-0.5 rounded border border-border">PDF</span>
           <span className="bg-sunken px-1.5 py-0.5 rounded border border-border">DOCX</span>
@@ -170,37 +150,43 @@ export const DocumentsView: React.FC = () => {
         </div>
       </div>
 
+      {uploadError && <p role="alert">{uploadError}</p>}
+      {result && <section aria-live="polite" className="rounded-card border border-border p-4 text-sm">
+        <p>{result.uploaded} uploaded · {result.failed} failed</p>
+        <ul>{result.details.map((file, index) => <li key={index} className="[overflow-wrap:anywhere]">
+          {file.filename} — {file.status === 'success' ? `Uploaded (${file.chunks} chunks)` : `Failed: ${file.error}`}
+        </li>)}</ul>
+      </section>}
+
       {/* Documents List Table */}
       <div className="space-y-3">
         <div className="flex items-center justify-between text-xs text-muted px-1">
           <span className="font-semibold text-text uppercase tracking-wider text-[11px]">
-            Ingested Documents ({documents.length})
+            Ingested Documents {!(catalogError || isLoading) && `(${documents.length})`}
           </span>
-          <span className="font-mono text-[11px]">
-            {documents.filter((d) => d.status === 'ready').length} active
-          </span>
+
         </div>
 
-        <div className="rounded-card border border-border bg-surface overflow-hidden shadow-xs">
-          <table className="w-full text-left text-xs">
+        <div className="rounded-card border border-border bg-surface overflow-x-auto shadow-xs">
+          <table className="w-full table-fixed text-left text-xs">
             <thead className="border-b border-border bg-sunken/60 font-mono text-[11px] text-muted uppercase">
               <tr>
                 <th className="px-4 py-3">Document Name</th>
-                <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3">Chunks</th>
-                <th className="px-4 py-3 hidden sm:table-cell">Size</th>
-                <th className="px-4 py-3 hidden md:table-cell">Ingested</th>
+                <th className="px-2 sm:px-4 py-3 w-20">Status</th>
+                <th className="px-2 sm:px-4 py-3 w-16">Chunks</th>
+                <th className="px-4 py-3 hidden sm:table-cell w-24">Size</th>
+                <th className="px-4 py-3 hidden md:table-cell w-32">Ingested</th>
               </tr>
             </thead>
 
             <tbody className="divide-y divide-border/60">
-              {isLoading && documents.length === 0 ? (
+              {catalogError ? <tr><td role="alert" colSpan={5} className="p-4">{catalogError}</td></tr> : isLoading && documents.length === 0 ? (
                 Array.from({ length: 4 }).map((_, i) => (
                   <tr key={i}>
                     <td className="px-4 py-3.5">
-                      <div className="h-4 bg-sunken rounded animate-pulse w-48" />
+                      <div className="h-4 bg-sunken rounded animate-pulse w-48 max-w-full" />
                     </td>
-                    <td className="px-4 py-3.5"><div className="h-4 bg-sunken rounded animate-pulse w-16" /></td>
+                    <td className="px-4 py-3.5"><div className="h-4 bg-sunken rounded animate-pulse w-16 max-w-full" /></td>
                     <td className="px-4 py-3.5"><div className="h-4 bg-sunken rounded animate-pulse w-10" /></td>
                     <td className="px-4 py-3.5 hidden sm:table-cell"><div className="h-4 bg-sunken rounded animate-pulse w-14" /></td>
                     <td className="px-4 py-3.5 hidden md:table-cell"><div className="h-4 bg-sunken rounded animate-pulse w-24" /></td>
@@ -223,20 +209,20 @@ export const DocumentsView: React.FC = () => {
                     <td className="px-4 py-3.5">
                       <div className="flex items-center gap-2.5">
                         <FileText className="h-4 w-4 shrink-0 text-accent" />
-                        <span className="font-medium text-text truncate max-w-xs md:max-w-md" title={doc.filename}>
+                        <span className="font-medium text-text min-w-0 [overflow-wrap:anywhere]" title={doc.filename}>
                           {doc.filename}
                         </span>
                       </div>
                     </td>
 
                     {/* Status Badge */}
-                    <td className="px-4 py-3.5 whitespace-nowrap">
-                      {getStatusBadge(doc.status)}
+                    <td className="px-2 sm:px-4 py-3.5 whitespace-nowrap">
+                      <span className="inline-flex items-center gap-1 text-muted"><CheckCircle2 className="h-3 w-3" />Stored</span>
                     </td>
 
                     {/* Chunks */}
-                    <td className="px-4 py-3.5 font-mono text-[11px] text-text">
-                      {doc.chunks !== undefined && doc.chunks > 0 ? (
+                    <td className="px-2 sm:px-4 py-3.5 font-mono text-[11px] text-text">
+                      {doc.chunks !== undefined ? (
                         <span className="inline-flex items-center gap-1 font-semibold">
                           <Layers className="h-3 w-3 text-muted" />
                           {doc.chunks}

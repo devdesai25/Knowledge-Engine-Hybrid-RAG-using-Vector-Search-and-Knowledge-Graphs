@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
+import { useOutletContext } from 'react-router-dom';
 import { api, QueryResponse } from '@/lib/api';
 import { LeftSidebar, HistoryItem } from '@/components/layout/LeftSidebar';
 import { QuestionAnswerView } from '@/components/research/QuestionAnswerView';
@@ -7,26 +8,20 @@ import { Menu, BookOpen, Layers } from 'lucide-react';
 import { toast } from 'sonner';
 
 export const ResearchNotebook: React.FC = () => {
+  const { id } = useOutletContext<{ id: string }>();
+  const historyKey = `rag_notebook_history:${id}`;
+  const pendingQuery = useRef<AbortController | null>(null);
   const [history, setHistory] = useState<HistoryItem[]>(() => {
     try {
-      const saved = localStorage.getItem('rag_notebook_history');
+      const saved = localStorage.getItem(historyKey);
       if (saved) return JSON.parse(saved);
     } catch {
       // ignore
     }
-    return [
-      {
-        id: 'hist-1',
-        question: 'How does the hybrid pipeline fuse BM25 keyword tokens with dense vector embeddings?',
-        timestamp: Date.now() - 1000 * 60 * 30,
-      },
-    ];
+    return [];
   });
-
-  const [activeQuestionId, setActiveQuestionId] = useState<string | null>('hist-1');
-  const [currentQuestion, setCurrentQuestion] = useState<string>(
-    'How does the hybrid pipeline fuse BM25 keyword tokens with dense vector embeddings?'
-  );
+  const [activeQuestionId, setActiveQuestionId] = useState<string | null>(null);
+  const [currentQuestion, setCurrentQuestion] = useState('');
   const [response, setResponse] = useState<QueryResponse | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -40,23 +35,22 @@ export const ResearchNotebook: React.FC = () => {
   // Save history
   useEffect(() => {
     try {
-      localStorage.setItem('rag_notebook_history', JSON.stringify(history));
+      localStorage.setItem(historyKey, JSON.stringify(history));
     } catch {
       // ignore
     }
-  }, [history]);
+  }, [history, historyKey]);
 
-  // Load initial question on first mount
-  useEffect(() => {
-    if (currentQuestion && !response && !isLoading) {
-      handleQuery(currentQuestion);
-    }
-  }, []);
+  useEffect(() => () => pendingQuery.current?.abort(), []);
 
   const handleQuery = async (questionText: string) => {
     const q = questionText.trim();
     if (!q) return;
 
+    pendingQuery.current?.abort();
+    const controller = new AbortController();
+    pendingQuery.current = controller;
+    setResponse(null);
     setIsLoading(true);
     setError(null);
     setActiveSourceId(null);
@@ -71,18 +65,20 @@ export const ResearchNotebook: React.FC = () => {
     ]);
 
     try {
-      const res = await api.query(q);
+      const res = await api.query(q, controller.signal);
+      if (controller.signal.aborted) return;
       setResponse(res);
       // Auto-open sources on desktop if sources exist
       if (res.sources && res.sources.length > 0) {
         setIsSourcesPanelOpen(true);
       }
     } catch (err: unknown) {
+      if (controller.signal.aborted) return;
       const msg = err instanceof Error ? err.message : 'Failed to retrieve answer from Knowledge Engine.';
       setError(msg);
       toast.error('Retrieval error.');
     } finally {
-      setIsLoading(false);
+      if (pendingQuery.current === controller) setIsLoading(false);
     }
   };
 
@@ -92,6 +88,8 @@ export const ResearchNotebook: React.FC = () => {
   };
 
   const handleNewQuestion = () => {
+    pendingQuery.current?.abort();
+    setIsLoading(false);
     setActiveQuestionId(null);
     setCurrentQuestion('');
     setResponse(null);
@@ -109,7 +107,7 @@ export const ResearchNotebook: React.FC = () => {
   };
 
   return (
-    <div className="flex h-screen w-full overflow-hidden bg-bg text-text">
+    <div className="flex h-screen h-[100dvh] w-full overflow-hidden bg-bg text-text">
       {/* 1. Left Sidebar (Sunken background) */}
       <LeftSidebar
         history={history}
@@ -124,36 +122,34 @@ export const ResearchNotebook: React.FC = () => {
       {/* Main Workspace */}
       <div className="flex flex-1 flex-col h-full min-w-0 overflow-hidden">
         {/* Mobile / Tablet Header Bar */}
-        <header className="flex h-14 items-center justify-between border-b border-border bg-surface/80 px-4 shrink-0 md:hidden">
-          <div className="flex items-center gap-2">
+        <header className="flex h-14 items-center justify-between border-b border-border bg-surface/80 px-4 shrink-0 lg:hidden">
+          <div className="flex items-center gap-2 min-w-0">
             <button
               onClick={() => setIsSidebarOpen(true)}
-              className="p-1.5 rounded-btn text-muted hover:text-text hover:bg-sunken"
+              className="p-2.5 rounded-btn text-muted hover:text-text hover:bg-sunken"
               aria-label="Open navigation"
             >
               <Menu className="h-5 w-5" />
             </button>
             <div className="flex items-center gap-1.5">
               <BookOpen className="h-4 w-4 text-accent" />
-              <span className="font-serif font-semibold text-sm">Research Notebook</span>
+              <span className="font-serif font-semibold text-sm truncate">Research Notebook</span>
             </div>
           </div>
 
-          {response?.sources && response.sources.length > 0 && (
-            <button
+          <button
               onClick={() => setIsMobileSourcesOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-btn bg-sunken border border-border px-2.5 py-1 text-xs font-mono text-text hover:bg-accent-soft"
+              className="inline-flex items-center gap-2.5 rounded-btn bg-sunken border border-border px-2 py-2 text-xs shrink-0 font-mono text-text hover:bg-accent-soft"
             >
               <Layers className="h-3.5 w-3.5 text-accent" />
-              <span>Sources ({response.sources.length})</span>
-            </button>
-          )}
+              <span>Sources & graph</span>
+          </button>
         </header>
 
         {/* Content Area: Center Column + Right Sources Panel */}
         <div className="flex flex-1 h-full min-h-0 overflow-hidden relative">
           {/* 2. Center Column */}
-          <main className="flex-1 flex flex-col h-full overflow-hidden">
+          <main className="flex-1 min-w-0 flex flex-col h-full overflow-hidden">
             <QuestionAnswerView
               currentQuestion={currentQuestion}
               response={response}
@@ -161,6 +157,7 @@ export const ResearchNotebook: React.FC = () => {
               error={error}
               activeSourceId={activeSourceId}
               onSelectSource={setActiveSourceId}
+              onCancel={handleNewQuestion}
               onSubmitQuestion={handleQuery}
               onOpenSourcesPanel={() => {
                 setIsSourcesPanelOpen(true);

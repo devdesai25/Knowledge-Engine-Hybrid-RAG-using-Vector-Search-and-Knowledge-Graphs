@@ -60,7 +60,7 @@ export const SourcesPanel: React.FC<SourcesPanelProps> = ({
             )}
           >
             <Layers className="h-3.5 w-3.5" />
-            <span>Passages ({sources.length})</span>
+            <span>Passages{hasSources ? ` (${sources.length})` : ''}</span>
           </button>
 
           <button
@@ -81,7 +81,7 @@ export const SourcesPanel: React.FC<SourcesPanelProps> = ({
         <button
           type="button"
           onClick={onToggleOpen}
-          className="p-1 rounded-btn text-muted hover:text-text hover:bg-surface border border-transparent hover:border-border transition-colors"
+          className="p-2 rounded-btn text-muted hover:text-text hover:bg-surface border border-transparent hover:border-border transition-colors"
           title="Close panel"
         >
           <X className="h-4 w-4" />
@@ -95,9 +95,9 @@ export const SourcesPanel: React.FC<SourcesPanelProps> = ({
           !hasSources ? (
             <div className="flex flex-col items-center justify-center p-8 text-center text-muted text-xs min-h-[220px]">
               <FileText className="h-7 w-7 mb-2 opacity-40 text-muted" />
-              <p className="font-serif text-sm text-text">No Passages Retrieved</p>
+              <p className="font-serif text-sm text-text">Source excerpts unavailable</p>
               <p className="mt-1 text-[11px] text-muted max-w-xs">
-                Enter a question to inspect retrieved source excerpts across vector, keyword, and graph indexes.
+                The query API does not include passage details.
               </p>
             </div>
           ) : (
@@ -195,7 +195,7 @@ export const SourcesPanel: React.FC<SourcesPanelProps> = ({
         <button
           type="button"
           onClick={onToggleOpen}
-          className="hidden md:flex flex-col items-center justify-start py-4 px-2 border-l border-border bg-sunken/40 hover:bg-sunken text-muted hover:text-text transition-colors h-full shrink-0"
+          className="hidden lg:flex flex-col items-center justify-start py-4 px-2 border-l border-border bg-sunken/40 hover:bg-sunken text-muted hover:text-text transition-colors h-full shrink-0"
           title="Open sources panel"
         >
           <PanelRightOpen className="h-4 w-4 mb-2 text-accent" />
@@ -207,7 +207,7 @@ export const SourcesPanel: React.FC<SourcesPanelProps> = ({
     }
 
     return (
-      <aside className="hidden md:flex flex-col w-80 lg:w-96 border-l border-border h-full shrink-0 fade-transition">
+      <aside className="hidden lg:flex flex-col w-72 xl:w-96 border-l border-border h-full shrink-0 fade-transition">
         {renderContent()}
       </aside>
     );
@@ -217,18 +217,18 @@ export const SourcesPanel: React.FC<SourcesPanelProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col justify-end bg-black/40 backdrop-blur-xs md:hidden">
+    <div className="fixed inset-0 z-50 flex flex-col justify-end bg-black/40 backdrop-blur-xs lg:hidden">
       <div
         className="fixed inset-0"
         onClick={onToggleOpen}
         aria-hidden="true"
       />
-      <div className="relative z-10 w-full max-h-[80vh] flex flex-col rounded-t-2xl border-t border-border bg-surface shadow-lg overflow-hidden animate-in slide-in-from-bottom duration-200">
+      <div className="relative z-10 w-full max-h-[85dvh] flex flex-col rounded-t-2xl border-t border-border bg-surface shadow-lg overflow-hidden animate-in slide-in-from-bottom duration-200">
         {/* Drag handle */}
         <div className="flex justify-center py-2 bg-sunken">
           <div className="h-1 w-10 rounded-full bg-border" />
         </div>
-        <div className="flex-1 overflow-hidden h-[65vh]">
+        <div className="flex-1 overflow-hidden h-[65dvh]">
           {renderContent()}
         </div>
       </div>

@@ -1,7 +1,7 @@
 import { storage } from '@/lib/storage';
 
 export const API_BASE_URL =
-  import.meta.env.VITE_API_BASE_URL || import.meta.env.VITE_API_URL || '';
+  import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000';
 
 export class ApiError extends Error {
   status: number;
@@ -49,14 +49,15 @@ export async function apiClient<T>(
       ...restOptions,
       headers: requestHeaders,
     });
-  } catch {
+  } catch (error) {
+    if (restOptions.signal?.aborted) throw error;
     throw new ApiError(0, 'Unable to connect to backend server. Please verify your connection.');
   }
 
-  if (response.status === 401) {
+  if (requiresAuth && response.status === 401) {
     storage.clearAuth();
     if (typeof window !== 'undefined' && window.location.pathname !== '/login') {
-      window.location.href = '/login';
+      window.location.replace('/login?expired=1');
     }
     throw new ApiError(401, 'Session expired. Please sign in again.');
   }
