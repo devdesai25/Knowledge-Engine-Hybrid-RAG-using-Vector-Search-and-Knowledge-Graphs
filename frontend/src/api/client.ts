@@ -1,4 +1,5 @@
 import { storage } from '@/lib/storage';
+import { authPath, workspacePath } from '@/lib/authRoutes';
 
 export const API_BASE_URL =
   import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000';
@@ -31,15 +32,10 @@ export async function apiClient<T>(
 
   const requestHeaders = new Headers(headers);
 
-  if (requiresAuth) {
-    const token = storage.getToken();
-    if (token) {
-      requestHeaders.set('Authorization', `Bearer ${token}`);
-    }
-  }
+  const token = requiresAuth ? storage.getToken() : null;
+  if (token) requestHeaders.set('Authorization', `Bearer ${token}`);
 
-  // Set default JSON Content-Type if not sending FormData
-  if (!(restOptions.body instanceof FormData) && !requestHeaders.has('Content-Type')) {
+  if (typeof restOptions.body === 'string' && !requestHeaders.has('Content-Type')) {
     requestHeaders.set('Content-Type', 'application/json');
   }
 
@@ -51,13 +47,15 @@ export async function apiClient<T>(
     });
   } catch (error) {
     if (restOptions.signal?.aborted) throw error;
-    throw new ApiError(0, 'Unable to connect to backend server. Please verify your connection.');
+    throw new ApiError(0, 'Cannot reach Knowledge Engine. Check your connection and try again.');
   }
 
   if (requiresAuth && response.status === 401) {
-    storage.clearAuth();
-    if (typeof window !== 'undefined' && window.location.pathname !== '/login') {
-      window.location.replace('/login?expired=1');
+    // A late response from a previous session must not clear a newer token.
+    if (token && token === storage.getToken() && !restOptions.signal?.aborted) {
+      storage.clearAuth();
+      const destination = workspacePath(window.location.pathname);
+      if (destination) window.location.replace(authPath('/login', destination, true));
     }
     throw new ApiError(401, 'Session expired. Please sign in again.');
   }

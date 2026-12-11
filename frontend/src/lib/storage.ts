@@ -5,6 +5,7 @@ const USER_KEY = 'ke_auth_user';
 const THEME_KEY = 'ke_theme';
 
 export const storage = {
+  affectsToken: (key: string | null): boolean => key === null || key === TOKEN_KEY,
   getToken: (): string | null => {
     try {
       return localStorage.getItem(TOKEN_KEY);

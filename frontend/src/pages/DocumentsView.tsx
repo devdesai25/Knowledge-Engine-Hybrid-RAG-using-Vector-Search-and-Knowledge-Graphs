@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { NavLink } from 'react-router-dom';
+import { SignOutButton } from '@/components/layout/SignOutButton';
 import { api, DocumentItem, UploadResult } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import {
@@ -77,7 +78,7 @@ export const DocumentsView: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-border">
         <div>
           <NavLink
-            to="/"
+            to="/research"
             className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted hover:text-accent mb-2 transition-colors"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
@@ -91,15 +92,18 @@ export const DocumentsView: React.FC = () => {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={fetchDocs}
-          disabled={isLoading}
-          className="self-start sm:self-auto inline-flex items-center gap-1.5 rounded-btn border border-border bg-surface px-3 py-1.5 text-xs font-medium text-text hover:bg-sunken transition-colors shadow-xs"
-        >
-          <RotateCcw className={cn('h-3.5 w-3.5 text-accent', isLoading && 'animate-spin')} />
-          <span>Refresh</span>
-        </button>
+        <div className="flex shrink-0 items-center gap-2 self-start sm:self-auto">
+          <button
+            type="button"
+            onClick={fetchDocs}
+            disabled={isLoading}
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-btn border border-border bg-surface px-3 text-xs font-medium text-text hover:bg-sunken transition-colors shadow-xs"
+          >
+            <RotateCcw className={cn('h-3.5 w-3.5 text-accent', isLoading && 'animate-spin')} />
+            <span>Refresh</span>
+          </button>
+          <SignOutButton className="min-h-11 rounded-btn px-3 text-xs hover:bg-sunken" />
+        </div>
       </div>
 
       {/* Upload Dropzone */}

@@ -1,6 +1,6 @@
-import { storage } from '@/lib/storage';
 import React from 'react';
-import { NavLink } from 'react-router-dom';
+import { Link, NavLink } from 'react-router-dom';
+import { SignOutButton } from '@/components/layout/SignOutButton';
 import { cn } from '@/lib/utils';
 import {
   BookOpen,
@@ -55,7 +55,7 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
       >
         {/* Header: App Name & Mobile Close */}
         <div className="flex h-16 items-center justify-between px-4 border-b border-border shrink-0">
-          <div className="flex items-center gap-2.5">
+          <Link to="/" className="flex items-center gap-2.5 rounded-btn">
             <div className="flex h-8 w-8 items-center justify-center rounded-btn bg-accent text-white shadow-xs">
               <BookOpen className="h-4 w-4" />
             </div>
@@ -67,7 +67,7 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
                 Research Notebook
               </p>
             </div>
-          </div>
+          </Link>
 
           <button
             onClick={onClose}
@@ -163,10 +163,7 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
             <Files className="h-4 w-4 text-accent" />
             <span>Documents</span>
           </NavLink>
-          <button className="px-3 py-2 text-xs" onClick={() => {
-            storage.clearAuth();
-            window.location.replace('/login');
-          }}>Sign out</button>
+          <SignOutButton className="min-h-11 rounded-btn px-3 text-xs hover:bg-surface" />
         </div>
       </aside>
     </>
